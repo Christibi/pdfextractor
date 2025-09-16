@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relevé Bancaire - Société Générale Burkina Faso</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .header {
+            background-color: #d32f2f;
+            color: white;
+            padding: 15px;
+            border-radius: 8px 8px 0 0;
+            margin-bottom: 0;
+        }
+
+        .bank-info {
+            background-color: white;
+            padding: 15px;
+            border: 1px solid #ddd;
+            margin-bottom: 20px;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .controls {
+            background-color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .export-btn {
+            background-color: #1976d2;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+
+        .export-btn:hover {
+            background-color: #1565c0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th {
+            background-color: #1976d2;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .debit {
+            color: #d32f2f;
+            font-weight: bold;
+        }
+
+        .credit {
+            color: #2e7d32;
+            font-weight: bold;
+        }
+
+        .amount {
+            text-align: right;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            border-left: 4px solid #1976d2;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .summary-card {
+            background-color: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .summary-value {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .summary-debit {
+            color: #d32f2f;
+        }
+
+        .summary-credit {
+            color: #2e7d32;
+        }
+
+        .summary-count {
+            color: #1976d2;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>SOCIÉTÉ GÉNÉRALE BURKINA FASO</h1>
+        <p>Historique des mouvements du 01/11/2002 au 06/04/2018</p>
+    </div>
+
+    <div class="bank-info">
+        <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">Date:</div>
+                <div>6 avril 2018</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Agence:</div>
+                <div>01001 AGENCE PRINCIPALE</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Compte:</div>
+                <div>10797700401-44</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Code Client:</div>
+                <div>107977</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Non Client:</div>
+                <div>LES GENETS</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Intitulé:</div>
+                <div>COMPTE ORD CLIENTLE COMMERCIALE</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Chapitre:</div>
+                <div>251120</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">Devise:</div>
+                <div>XOF</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="export-btn" onclick="exportToExcel()">📊 Exporter vers Excel</button>
+        <button class="export-btn" onclick="exportToCSV()">📄 Exporter vers CSV</button>
+        <span style="margin-left: 20px; color: #666;">Total des transactions: <span
+                id="transactionCount">0</span></span>
+    </div>
+
+    <table id="dataTable">
+        <thead>
+            <tr>
+                <th>Date Comptable</th>
+                <th>Date de Valeur</th>
+                <th>Utilisateur</th>
+                <th>N° Pièce</th>
+                <th>N° Événement</th>
+                <th>Code Opé</th>
+                <th>Libellé Écriture</th>
+                <th>Débit</th>
+                <th>Crédit</th>
+            </tr>
+        </thead>
+        <tbody id="dataBody">
+        </tbody>
+    </table>
+
+    <div class="summary">
+        <div class="summary-card">
+            <div>Total Débits</div>
+            <div class="summary-value summary-debit" id="totalDebit">0 XOF</div>
+        </div>
+        <div class="summary-card">
+            <div>Total Crédits</div>
+            <div class="summary-value summary-credit" id="totalCredit">0 XOF</div>
+        </div>
+        <div class="summary-card">
+            <div>Nombre de Transactions</div>
+            <div class="summary-value summary-count" id="totalTransactions">0</div>
+        </div>
+        <div class="summary-card">
+            <div>Solde Net</div>
+            <div class="summary-value" id="netBalance">0 XOF</div>
+        </div>
+    </div>
+
+    <script>
+        // Données extraites du relevé bancaire (injectées dynamiquement par l'application)
+        const bankData = [];
+
+        function formatNumber(num) {
+            if (!num || num === "") return "";
+            return parseInt(num.replace(/\s/g, '')).toLocaleString('fr-FR');
+        }
+
+        function parseAmount(amount) {
+            if (!amount || amount === "") return 0;
+            return parseInt(amount.replace(/\s/g, ''));
+        }
+
+        function populateTable() {
+            const tbody = document.getElementById('dataBody');
+            let totalDebit = 0;
+            let totalCredit = 0;
+
+            bankData.forEach(row => {
+                const tr = document.createElement('tr');
+
+                // Date comptable
+                const tdDateCompt = document.createElement('td');
+                tdDateCompt.textContent = row[0];
+                tr.appendChild(tdDateCompt);
+
+                // Date de valeur
+                const tdDateVal = document.createElement('td');
+                tdDateVal.textContent = row[1];
+                tr.appendChild(tdDateVal);
+
+                // Utilisateur
+                const tdUser = document.createElement('td');
+                tdUser.textContent = row[2];
+                tr.appendChild(tdUser);
+
+                // N° Pièce
+                const tdPiece = document.createElement('td');
+                tdPiece.textContent = row[3];
+                tr.appendChild(tdPiece);
+
+                // N° Événement
+                const tdEvent = document.createElement('td');
+                tdEvent.textContent = row[4];
+                tr.appendChild(tdEvent);
+
+                // Code Opé
+                const tdCode = document.createElement('td');
+                tdCode.textContent = row[5];
+                tr.appendChild(tdCode);
+
+                // Libellé
+                const tdLibelle = document.createElement('td');
+                tdLibelle.textContent = row[6];
+                tr.appendChild(tdLibelle);
+
+                // Débit
+                const tdDebit = document.createElement('td');
+                tdDebit.className = 'amount';
+                if (row[7] && row[7] !== "") {
+                    tdDebit.textContent = formatNumber(row[7]);
+                    tdDebit.classList.add('debit');
+                    totalDebit += parseAmount(row[7]);
+                }
+                tr.appendChild(tdDebit);
+
+                // Crédit
+                const tdCredit = document.createElement('td');
+                tdCredit.className = 'amount';
+                if (row[8] && row[8] !== "") {
+                    tdCredit.textContent = formatNumber(row[8]);
+                    tdCredit.classList.add('credit');
+                    totalCredit += parseAmount(row[8]);
+                }
+                tr.appendChild(tdCredit);
+
+                tbody.appendChild(tr);
+            });
+
+            // Mise à jour des totaux
+            document.getElementById('transactionCount').textContent = bankData.length;
+            document.getElementById('totalTransactions').textContent = bankData.length;
+            document.getElementById('totalDebit').textContent = totalDebit.toLocaleString('fr-FR') + ' XOF';
+            document.getElementById('totalCredit').textContent = totalCredit.toLocaleString('fr-FR') + ' XOF';
+
+            const netBalance = totalCredit - totalDebit;
+            const netElement = document.getElementById('netBalance');
+            netElement.textContent = netBalance.toLocaleString('fr-FR') + ' XOF';
+            netElement.className = 'summary-value ' + (netBalance >= 0 ? 'summary-credit' : 'summary-debit');
+        }
+
+        function exportToExcel() {
+            const headers = [
+                'Date Comptable', 'Date de Valeur', 'Utilisateur', 'N° Pièce',
+                'N° Événement', 'Code Opé', 'Libellé Écriture', 'Débit', 'Crédit'
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet([headers, ...bankData]);
+
+            // Formatage des colonnes
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let i = range.s.r + 1; i <= range.e.r; i++) {
+                // Format des montants
+                if (ws[XLSX.utils.encode_cell({ r: i, c: 7 })]) {
+                    ws[XLSX.utils.encode_cell({ r: i, c: 7 })].t = 'n';
+                }
+                if (ws[XLSX.utils.encode_cell({ r: i, c: 8 })]) {
+                    ws[XLSX.utils.encode_cell({ r: i, c: 8 })].t = 'n';
+                }
+            }
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Relevé Bancaire");
+
+            XLSX.writeFile(wb, "Releve_Bancaire_SG_Burkina_Faso.xlsx");
+        }
+
+        function exportToCSV() {
+            const headers = [
+                'Date Comptable', 'Date de Valeur', 'Utilisateur', 'N° Pièce',
+                'N° Événement', 'Code Opé', 'Libellé Écriture', 'Débit', 'Crédit'
+            ];
+
+            let csvContent = headers.join(';') + '\n';
+            bankData.forEach(row => {
+                csvContent += row.join(';') + '\n';
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'Releve_Bancaire_SG_Burkina_Faso.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Initialisation
+        populateTable();
+    </script>
+</body>
+
+</html>

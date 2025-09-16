@@ -1,0 +1,9 @@
+streamlit==1.37.1
+pdfplumber
+pandas
+python-dateutil
+openpyxl
+pymupdf
+pytesseract
+flask
+
